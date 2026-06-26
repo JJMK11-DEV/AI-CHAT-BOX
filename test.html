@@ -1,0 +1,80 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>MVP Chat Test</title>
+    <style>
+      body { font-family: Arial, sans-serif; max-width: 800px; margin: 24px auto; }
+      input, button, textarea { font-size: 16px; }
+      #log { width: 100%; height: 360px; }
+      .row { display: flex; gap: 8px; margin: 8px 0; }
+      .row input { flex: 1; padding: 8px; }
+      button { padding: 8px 12px; }
+      code { background: #f3f3f3; padding: 2px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h2>MVP Chat Test</h2>
+
+    <div class="row">
+      <input id="businessId" value="8e48883e-5143-433d-98ce-45aefca56502" />
+      <button id="newConv">New conversation</button>
+    </div>
+
+    <div>conversationId: <code id="conversationId">(none)</code></div>
+
+    <div class="row">
+      <input id="msg" placeholder="Type a message..." />
+      <button id="send">Send</button>
+    </div>
+
+    <textarea id="log" readonly></textarea>
+
+    <script>
+      let conversationId = null;
+
+      const $ = (id) => document.getElementById(id);
+      const log = (obj) => {
+        $("log").value = JSON.stringify(obj, null, 2) + "\n\n" + $("log").value;
+      };
+
+      $("newConv").onclick = () => {
+        conversationId = null;
+        $("conversationId").textContent = "(none)";
+        $("log").value = "";
+        $("msg").focus();
+      };
+
+      async function sendMessage() {
+        const businessId = $("businessId").value.trim();
+        const message = $("msg").value.trim();
+        if (!businessId || !message) return;
+
+        const body = { businessId, message };
+        if (conversationId) body.conversationId = conversationId;
+
+        const res = await fetch("http://localhost:3000/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+
+        const json = await res.json();
+        log(json);
+
+        if (json.conversationId) {
+          conversationId = json.conversationId;
+          $("conversationId").textContent = conversationId;
+        }
+
+        $("msg").value = "";
+        $("msg").focus();
+      }
+
+      $("send").onclick = sendMessage;
+      $("msg").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") sendMessage();
+      });
+    </script>
+  </body>
+</html>
